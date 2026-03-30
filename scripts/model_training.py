@@ -7,7 +7,7 @@
 =============================================================================
 """
 
-import warnings, json
+import warnings, json, sys
 import numpy  as np
 import pandas as pd
 import matplotlib
@@ -56,6 +56,22 @@ FEATURE_COLS = [
     "latband_Tropical", "latband_Subtropical", "latband_Temperate",
     "latband_Cold", "latband_Arctic",
 ]
+
+
+def validate_features(df):
+    missing = [c for c in FEATURE_COLS if c not in df.columns]
+    if missing:
+        print(f"   Warning: missing feature columns, filling zeros: {missing}")
+        for col in missing:
+            df[col] = 0
+
+    if "priority" not in df.columns:
+        raise ValueError("Missing required target column 'priority' in dataframe.")
+
+    if df["priority"].nunique() < 2:
+        raise ValueError("Target column 'priority' must contain at least two classes.")
+
+    return df
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -145,7 +161,7 @@ def train_models(df):
         "probas": {"lr": lr_proba, "rf": rf_proba, "gb": gb_proba},
         "preds":  {"lr": lr_pred,  "rf": rf_pred,  "gb": gb_pred},
         "aucs":   {"lr": lr_auc,   "rf": rf_auc,   "gb": gb_auc},
-        "cvs":    {"lr": lr_cv,    "rf": lr_cv,    "gb": gb_cv},
+        "cvs":    {"lr": lr_cv,    "rf": rf_cv,    "gb": gb_cv},
         "best_name": best_name,
         "best_model": best_model,
         "best_proba": best_proba,

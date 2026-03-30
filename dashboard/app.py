@@ -12,8 +12,23 @@ import pandas as pd
 import plotly.express     as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-import streamlit as st
 from pathlib import Path
+
+import streamlit as st
+
+# Check if running in Streamlit contexts
+streamlit_context = False
+try:
+    streamlit_context = (getattr(st, "runtime", None) is not None and st.runtime.get_instance() is not None)
+except Exception:
+    streamlit_context = False
+
+if not streamlit_context:
+    try:
+        print("⚠️ Please run this app with: streamlit run dashboard/app.py")
+    except UnicodeEncodeError:
+        print("Please run this app with: streamlit run dashboard/app.py")
+    # Continue so the module can still be inspected in non-Streamlit contexts.
 
 warnings.filterwarnings("ignore")
 
@@ -113,6 +128,14 @@ def kpi(label, value, css_class=""):
     </div>""", unsafe_allow_html=True)
 
 
+def require_columns(df, required_cols, dataset_name):
+    missing = [c for c in required_cols if c not in df.columns]
+    if missing:
+        st.warning(f"{dataset_name} is missing required columns: {missing}")
+        return False
+    return True
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 #  PAGE: OVERVIEW
 # ─────────────────────────────────────────────────────────────────────────────
@@ -163,6 +186,8 @@ elif page == "🌍 Infrastructure":
         st.stop()
 
     world = data["world"]
+    if not require_columns(world, ["country", "station_count", "fast_station_share"], "world"): 
+        st.stop()
 
     # Top 15 countries
     st.subheader("Top 15 Countries by Station Count")
@@ -218,6 +243,8 @@ elif page == "🚗 EV Models":
         st.stop()
 
     ev = data["ev"]
+    if not require_columns(ev, ["body_style", "origin_clean", "first_year"], "ev"): 
+        st.stop()
 
     col1, col2 = st.columns(2)
 
@@ -376,3 +403,4 @@ elif page == "📊 Model Performance":
         for i, chart in enumerate(ml_charts[:6]):
             with cols[i % 2]:
                 st.image(str(chart), caption=chart.stem, use_column_width=True)
+#.\.venv\Scripts\streamlit run dashboard/app.py
